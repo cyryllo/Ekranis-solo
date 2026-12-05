@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ t('logowanie') }} · {{ t('tytul') }}{% endblock %}
+{% block content %}
+<div class="card login-card">
+    <h1>{{ t('logowanie') }}</h1>
+    <form method="post" action="{{ url_for('login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="username">{{ t('login') }}</label>
+        <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+        <label for="password">{{ t('haslo') }}</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <button type="submit">{{ t('zaloguj') }}</button>
+    </form>
+    <p class="hint">{{ t('domyslne_dane') }}</p>
+</div>
+{% endblock %}

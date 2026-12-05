@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ t('tytul') }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <span class="brand"><a href="{{ url_for('index') }}">{{ t('tytul') }}</a></span>
+        <nav>
+            <span class="lang"><a href="?lang=en">EN</a> · <a href="?lang=pl">PL</a></span>
+            {% if session.get('zalogowany') %}
+            <a href="{{ url_for('haslo') }}">{{ t('zmien_haslo') }}</a>
+            <a href="{{ url_for('logout') }}">{{ t('wyloguj') }}</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <ul class="flashes">
+                {% for category, message in messages %}
+                <li class="flash flash-{{ category }}">{{ message }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="foot">
+        Ekranis Solo · AGPL-3.0 · <a href="{{ zrodlo }}">{{ t('zrodlo') }}</a> · {{ t('wiele_ekranow') }}
+    </footer>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,2 @@
+# CO: wspolny katalog odtwarzacza i panelu w /run (stan ekranu, gniazdo mpv).
+d /run/ekranis-solo 0750 ekranis ekranis -
