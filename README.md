@@ -10,6 +10,13 @@ Ekranis Solo is the single-screen little brother of **Ekranis**, a system that m
 
 > **Source code:** the code of both Ekranis and Ekranis Solo is going through its final tests and will soon be published on the author's GitHub.
 
+<table>
+<tr>
+<td width="50%"><img src="docs/zrzuty/panel-en.png" alt="Ekranis Solo panel"><br><sub>The panel: screen status, what to show, files in playlist order</sub></td>
+<td width="50%"><img src="docs/zrzuty/logowanie-en.png" alt="Login"><br><sub>Login, with the default data shown until you change them</sub></td>
+</tr>
+</table>
+
 ## What it does
 
 - **Playlist**: videos (MP4, MKV, MOV, WEBM) and pictures (JPG, PNG, GIF, WEBP) in a loop, order set in the panel, picture time, rotation (0/90/180/270), sound on or off

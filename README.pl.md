@@ -10,6 +10,13 @@ Ekranis Solo to mały brat **Ekranisa**, systemu, który zarządza wieloma ekran
 
 > **Kod źródłowy:** kod Ekranisa i Ekranis Solo przechodzi ostatnie testy i niedługo zostanie opublikowany na GitHubie autora.
 
+<table>
+<tr>
+<td width="50%"><img src="docs/zrzuty/panel-pl.png" alt="Panel Ekranis Solo"><br><sub>Panel: stan ekranu, co wyświetlać, pliki w kolejności playlisty</sub></td>
+<td width="50%"><img src="docs/zrzuty/logowanie-pl.png" alt="Logowanie"><br><sub>Logowanie z podpowiedzią domyślnych danych</sub></td>
+</tr>
+</table>
+
 ## Co potrafi
 
 - **Playlista**: filmy (MP4, MKV, MOV, WEBM) i zdjęcia (JPG, PNG, GIF, WEBP) w pętli, kolejność ustawiana w panelu, czas zdjęcia, obrót (0/90/180/270), dźwięk włączony albo wyłączony
