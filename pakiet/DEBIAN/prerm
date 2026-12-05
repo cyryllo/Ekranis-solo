@@ -1,0 +1,10 @@
+#!/bin/sh
+# Ekranis Solo: przed usunieciem pakietu zatrzymaj i wylacz uslugi.
+set -e
+if [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
+	systemctl stop ekranis-solo-odtwarzacz.service ekranis-solo-panel.service || true
+fi
+if [ "$1" = "remove" ]; then
+	systemctl disable ekranis-solo-odtwarzacz.service ekranis-solo-panel.service > /dev/null 2>&1 || true
+fi
+exit 0

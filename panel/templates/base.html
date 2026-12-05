@@ -4,11 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}{{ t('tytul') }}{% endblock %}</title>
+    <link rel="icon" href="{{ url_for('static', filename='marka/favicon.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='marka/apple-touch-icon.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <header class="topbar">
-        <span class="brand"><a href="{{ url_for('index') }}">{{ t('tytul') }}</a></span>
+        <a class="brand" href="{{ url_for('index') }}" aria-label="{{ t('tytul') }}">
+            <img class="brand-logo" src="{{ url_for('static', filename='marka/ekranis-logo.svg') }}" alt="Ekranis">
+            <span class="solo-znak">Solo</span>
+        </a>
         <nav>
             <span class="lang"><a href="?lang=en">EN</a> · <a href="?lang=pl">PL</a></span>
             {% if session.get('zalogowany') %}

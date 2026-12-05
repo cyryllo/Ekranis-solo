@@ -2,6 +2,10 @@
 {% block title %}{{ t('logowanie') }} · {{ t('tytul') }}{% endblock %}
 {% block content %}
 <div class="card login-card">
+    <div class="login-logo">
+        <img class="brand-logo" src="{{ url_for('static', filename='marka/ekranis-logo.svg') }}" alt="Ekranis">
+        <span class="solo-znak">Solo</span>
+    </div>
     <h1>{{ t('logowanie') }}</h1>
     <form method="post" action="{{ url_for('login') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

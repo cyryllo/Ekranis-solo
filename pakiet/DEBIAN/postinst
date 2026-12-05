@@ -1,0 +1,48 @@
+#!/bin/sh
+# Ekranis Solo: po instalacji i aktualizacji pakietu.
+# CO: uzytkownik ekranis, katalogi danych, ustawienia plytki (przegladarka),
+#     wlaczenie uslug; poza chroot od razu (ponowne) uruchomienie.
+set -e
+
+if [ "$1" = "configure" ]; then
+	# CO: uzytkownik systemowy bez hasla i powloki, z dostepem do ekranu, dzwieku i wejsc.
+	if ! getent passwd ekranis > /dev/null; then
+		adduser --system --group --home /var/lib/ekranis-solo --no-create-home \
+			--shell /usr/sbin/nologin ekranis > /dev/null
+	fi
+	for grupa in video render audio input tty; do
+		getent group "$grupa" > /dev/null && usermod -aG "$grupa" ekranis
+	done
+	install -d -o ekranis -g ekranis -m 0750 /var/lib/ekranis-solo /var/lib/ekranis-solo/media /var/lib/ekranis-solo/.wgrywane
+
+	# CO: ustawienia plytki tylko przy pierwszej instalacji (reczne zmiany zostaja).
+	# DLACZEGO cog najpierw: WPE WebKit dziala z OpenGL ES 2.0 (slabe karty
+	# graficzne, np. Mali-400 w A20); Chromium wymaga ES 3.0 i kompozytora cage.
+	install -d /etc/ekranis-solo
+	if [ ! -f /etc/ekranis-solo/odtwarzacz.json ]; then
+		if command -v cog > /dev/null; then
+			WWW='["cog", "--platform=drm", "{url}"]'
+		elif command -v cage > /dev/null && command -v chromium > /dev/null; then
+			WWW='["cage", "--", "chromium", "--kiosk", "--noerrdialogs", "--disable-infobars", "--no-first-run", "--disable-session-crashed-bubble", "--ozone-platform=wayland", "--user-data-dir=/var/lib/ekranis-solo/chromium", "{url}"]'
+		else
+			WWW='["true"]'
+			echo "Ekranis Solo: brak przegladarki (cog albo cage + chromium), tryb strony WWW nie zadziala" >&2
+		fi
+		cat > /etc/ekranis-solo/odtwarzacz.json <<- JSON
+		{
+		 "mpv_opcje": ["--vo=gpu", "--gpu-context=drm", "--hwdec=auto-safe"],
+		 "www_polecenie": $WWW
+		}
+		JSON
+	fi
+
+	systemd-tmpfiles --create /usr/lib/tmpfiles.d/ekranis-solo.conf 2> /dev/null || true
+	systemctl enable ekranis-solo-odtwarzacz.service ekranis-solo-panel.service > /dev/null 2>&1 || true
+	# DLACZEGO sprawdzenie /run/systemd/system: w chroot (budowanie obrazu)
+	# systemd nie dziala, uslugi wystartuja przy pierwszym uruchomieniu plytki.
+	if [ -d /run/systemd/system ]; then
+		systemctl daemon-reload
+		systemctl restart ekranis-solo-panel.service ekranis-solo-odtwarzacz.service || true
+	fi
+fi
+exit 0

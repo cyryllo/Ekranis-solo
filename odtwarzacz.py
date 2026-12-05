@@ -111,6 +111,35 @@ def adres_ip():
         return None
 
 
+KURSORY = os.path.join(DANE, "kursory")
+NAZWY_KURSOROW = ["default", "left_ptr", "arrow", "top_left_arrow", "pointer", "hand1", "hand2",
+                  "text", "xterm", "ibeam", "wait", "watch", "progress", "left_ptr_watch", "crosshair",
+                  "move", "grab", "grabbing", "not-allowed", "help", "context-menu"]
+
+
+def pusty_kursor():
+    """Tworzy motyw kursora z przezroczystym obrazkiem 1x1 i zwraca zmienne srodowiska.
+
+    DLACZEGO: kompozytor cage (i Chromium) rysuje strzalke myszy na srodku ekranu,
+    nawet gdy myszy nie ma (wystarczy ekran dotykowy). cage nie ma opcji ukrycia
+    kursora, ale czyta motyw kursora z XCURSOR_THEME/XCURSOR_PATH.
+    """
+    import struct
+    katalog = os.path.join(KURSORY, "ekranis-pusty", "cursors")
+    os.makedirs(katalog, exist_ok=True)
+    # CO: plik Xcursor: naglowek, jeden wpis spisu tresci, obraz 1x1 (piksel ARGB = 0).
+    obraz = struct.pack("<9I", 36, 0xFFFD0002, 1, 1, 1, 1, 0, 0, 0) + struct.pack("<I", 0)
+    dane = b"Xcur" + struct.pack("<3I", 16, 0x10000, 1) + struct.pack("<3I", 0xFFFD0002, 1, 28) + obraz
+    for nazwa in NAZWY_KURSOROW:
+        sciezka = os.path.join(katalog, nazwa)
+        if not os.path.exists(sciezka):
+            with open(sciezka, "wb") as f:
+                f.write(dane)
+    with open(os.path.join(KURSORY, "ekranis-pusty", "index.theme"), "w") as f:
+        f.write("[Icon Theme]\nName=ekranis-pusty\n")
+    return {"XCURSOR_PATH": KURSORY, "XCURSOR_THEME": "ekranis-pusty", "XCURSOR_SIZE": "1"}
+
+
 def pliki_w_kolejnosci(kolejnosc):
     """Pliki z katalogu media: najpierw wg kolejnosci z panelu, nowe na koncu (wg nazwy)."""
     try:
@@ -228,7 +257,12 @@ class Odtwarzacz:
         polecenie = [url if a == "{url}" else a for a in self.konfig["www_polecenie"]]
         log("start przegladarki:", " ".join(polecenie))
         try:
-            self.www = subprocess.Popen(polecenie, stdin=subprocess.DEVNULL)
+            srodowisko = dict(os.environ)
+            try:
+                srodowisko.update(pusty_kursor())
+            except OSError as exc:
+                log("bez ukrycia kursora:", exc)
+            self.www = subprocess.Popen(polecenie, stdin=subprocess.DEVNULL, env=srodowisko)
             self.www_url = url
         except OSError as exc:
             self.www = None

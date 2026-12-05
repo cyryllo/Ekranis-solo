@@ -1,0 +1,13 @@
+#!/bin/sh
+# Ekranis Solo: "apt purge" usuwa tez pliki z panelu, ustawienia i uzytkownika.
+set -e
+if [ "$1" = "purge" ]; then
+	rm -rf /var/lib/ekranis-solo /etc/ekranis-solo
+	if getent passwd ekranis > /dev/null; then
+		deluser --system ekranis > /dev/null 2>&1 || true
+	fi
+fi
+if [ -d /run/systemd/system ]; then
+	systemctl daemon-reload || true
+fi
+exit 0
