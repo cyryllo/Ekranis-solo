@@ -41,6 +41,26 @@
     </form>
 </div>
 
+<div class="card" id="strona">
+    <h2>{{ t('twoja_strona') }}</h2>
+    <p class="hint">{{ t('twoja_strona_opis') }}</p>
+    {% if strona %}
+    <p>{{ t('strona_jest', pliki=strona.pliki, rozmiar=strona.rozmiar) }} <a href="{{ url_for('strona') }}" target="_blank">{{ t('otworz') }}</a></p>
+    <form method="post" action="{{ url_for('strona_pokaz') }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit">{{ t('pokaz_na_ekranie') }}</button>
+    </form>
+    {% else %}
+    <p>{{ t('strona_brak') }}</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('strona_zip') }}" enctype="multipart/form-data" class="upload-form" style="margin-top:1rem">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="file" name="zip" accept=".zip,application/zip" required>
+        <button type="submit" class="secondary">{{ t('wgraj_zip') }}</button>
+    </form>
+    <p class="hint">{{ t('przyklad_opis') }} <code>http://127.0.0.1/static/przyklady/kiosk/index.html</code></p>
+</div>
+
 <div class="card" id="pliki">
     <h2>{{ t('pliki') }} ({{ pliki|length }}, {{ razem }}; {{ wolne }} {{ t('wolne') }})</h2>
     <form method="post" action="{{ url_for('wgraj') }}" enctype="multipart/form-data" class="upload-form">

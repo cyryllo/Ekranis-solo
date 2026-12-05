@@ -1,0 +1,32 @@
+{
+  "pl": {
+    "nazwa": "Twoja firma",
+    "powitanie": "Dzień dobry! Dotknij, aby wybrać",
+    "wstecz": "← Wstecz",
+    "kafelki": [
+      {"ikona": "zegar", "napis": "Godziny otwarcia", "opis": "Kiedy jesteśmy otwarci",
+       "tabela": [["Poniedziałek–piątek", "8:00–18:00"], ["Sobota", "9:00–14:00"], ["Niedziela", "zamknięte"]]},
+      {"ikona": "info", "napis": "O nas", "opis": "Kilka słów o firmie",
+       "tekst": "Tu wpisz krótki opis. Treść zmieniasz w pliku dane.json, bez ruszania kodu strony."},
+      {"ikona": "mapa", "napis": "Jak dojechać", "opis": "Adres i dojazd",
+       "tekst": "ul. Przykładowa 1, 00-000 Miasto. Parking za budynkiem, przystanek autobusowy 100 m."},
+      {"ikona": "telefon", "napis": "Kontakt", "opis": "Telefon i e-mail",
+       "tabela": [["Telefon", "+48 000 000 000"], ["E-mail", "kontakt@example.com"]]}
+    ]
+  },
+  "en": {
+    "nazwa": "Your company",
+    "powitanie": "Hello! Touch to choose",
+    "wstecz": "← Back",
+    "kafelki": [
+      {"ikona": "zegar", "napis": "Opening hours", "opis": "When we are open",
+       "tabela": [["Monday–Friday", "8:00–18:00"], ["Saturday", "9:00–14:00"], ["Sunday", "closed"]]},
+      {"ikona": "info", "napis": "About us", "opis": "A few words about us",
+       "tekst": "Put a short description here. You change the content in dane.json, without touching the page code."},
+      {"ikona": "mapa", "napis": "How to get here", "opis": "Address and directions",
+       "tekst": "1 Example Street, City. Parking behind the building, bus stop 100 m away."},
+      {"ikona": "telefon", "napis": "Contact", "opis": "Phone and e-mail",
+       "tabela": [["Phone", "+48 000 000 000"], ["E-mail", "contact@example.com"]]}
+    ]
+  }
+}

@@ -8,7 +8,7 @@ A simple kiosk for **one screen**: the device boots straight into full screen an
 
 Ekranis Solo is the single-screen little brother of **Ekranis**, a system that manages many screens from one server (playlists, weekly schedule, screen groups, live status, e-mail alerts). It grew out of Ekranis' first player (`prezentacja.py` + the Flask panel).
 
-> **Source code:** the code of both Ekranis and Ekranis Solo is going through its final tests and will soon be published on the author's GitHub.
+> **Ekranis Solo is open source** (AGPL-3.0): [github.com/cyryllo/Ekranis-solo](https://github.com/cyryllo/Ekranis-solo). The code of the full Ekranis is going through its final tests and will soon be published on the author's GitHub too.
 
 <table>
 <tr>
@@ -20,8 +20,8 @@ Ekranis Solo is the single-screen little brother of **Ekranis**, a system that m
 ## What it does
 
 - **Playlist**: videos (MP4, MKV, MOV, WEBM) and pictures (JPG, PNG, GIF, WEBP) in a loop, order set in the panel, picture time, rotation (0/90/180/270), sound on or off
-- **Web page**: a full-screen browser with one address
-- **touchscreen**: on a screen with touch (like the LeMaker panels) web pages react to taps like on a phone, so you can build your own interface in HTML (buttons, menus, an information kiosk); in the playlist mode touch does nothing
+- **Web page**: a full-screen browser with one address: any page in your network, or **your own page uploaded as a ZIP** in the panel (works without the internet)
+- **touchscreen**: on a screen with touch (like the LeMaker panels) web pages react to taps like on a phone, so you can build your own interface in HTML (buttons, menus, an information kiosk); in the playlist mode touch does nothing; an example touch interface is included, see **[Your own web page and touch interface](docs/strony-www.md)**
 - **Web panel**: log in, upload, preview, reorder and delete files, choose what to show, restart the screen, change the password
 - no desktop: mpv and the browser draw directly on the screen (DRM/KMS), the device needs no X
 - when there is nothing to show, the screen shows the panel address and the IP address
@@ -36,13 +36,13 @@ The package is `all` (Python only), so the same `.deb` works on armhf, arm64 and
 The ready package is in [`dist/`](dist/):
 
 ```bash
-wget https://git.cyryllo.pl/cyryl/Ekranis-solo/raw/branch/main/dist/ekranis-solo_0.1.2_all.deb
+wget https://github.com/cyryllo/Ekranis-solo/raw/main/dist/ekranis-solo_0.1.3_all.deb
 
 # Debian 13 / Armbian with Debian: web pages with cog (WPE WebKit)
-sudo apt install ./ekranis-solo_0.1.2_all.deb cog
+sudo apt install ./ekranis-solo_0.1.3_all.deb cog
 
 # Ubuntu 26.04 on armhf has no cog: web pages with Chromium in cage
-sudo apt install ./ekranis-solo_0.1.2_all.deb cage chromium
+sudo apt install ./ekranis-solo_0.1.3_all.deb cage chromium
 ```
 
 The browser is chosen at the first installation (cog first, then cage + Chromium) and written to `/etc/ekranis-solo/odtwarzacz.json`. The services start right away; a desktop (display manager) that was running on the screen is stopped, because the kiosk takes over the screen.
@@ -96,6 +96,7 @@ Banana Pi Pro (Allwinner A20, 2 cores, 1 GB RAM, LeMaker 7" LCD 1024x600), Armbi
 | video 1280x720, 30 fps | about 6% dropped frames, 97 to 99% CPU |
 | web page, demo page, cog 0.18 (WPE WebKit 2.48) | 55 to 61 frames per second, about 18% CPU, about 200 MB RAM in use |
 | touch on a web page (LeMaker 7" panel) | taps work as clicks |
+| own page uploaded as a ZIP, example touch interface | works: tiles, detail screens, back button, language switch |
 | package install and update | works, files and settings kept |
 
 What uses the graphics chip (Mali-400, Mesa `lima`): mpv draws, scales and rotates the picture on it; cog draws web pages with OpenGL ES 2.0. Video **decoding** is done by the CPU: the A20 has a hardware decoder (Cedrus), but mpv and ffmpeg in Debian do not support it (`v4l2-request`). So prepare videos at the resolution of the screen. On boards with older graphics (OpenGL ES 2.0, like the Mali-400) use cog. Animations on your own pages: keep to `transform` and `opacity`, the graphics chip does those.

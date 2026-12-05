@@ -8,7 +8,7 @@ Prosty kiosk na **jeden ekran**: urządzenie startuje od razu na pełnym ekranie
 
 Ekranis Solo to mały brat **Ekranisa**, systemu, który zarządza wieloma ekranami z jednego serwera (playlisty, harmonogram tygodnia, grupy ekranów, podgląd stanu na żywo, powiadomienia e-mail). Wyrósł z pierwszego odtwarzacza Ekranisa (`prezentacja.py` + panel we Flasku).
 
-> **Kod źródłowy:** kod Ekranisa i Ekranis Solo przechodzi ostatnie testy i niedługo zostanie opublikowany na GitHubie autora.
+> **Ekranis Solo ma otwarty kod** (AGPL-3.0): [github.com/cyryllo/Ekranis-solo](https://github.com/cyryllo/Ekranis-solo). Kod pełnego Ekranisa przechodzi ostatnie testy i niedługo też trafi na GitHuba autora.
 
 <table>
 <tr>
@@ -20,8 +20,8 @@ Ekranis Solo to mały brat **Ekranisa**, systemu, który zarządza wieloma ekran
 ## Co potrafi
 
 - **Playlista**: filmy (MP4, MKV, MOV, WEBM) i zdjęcia (JPG, PNG, GIF, WEBP) w pętli, kolejność ustawiana w panelu, czas zdjęcia, obrót (0/90/180/270), dźwięk włączony albo wyłączony
-- **Strona WWW**: przeglądarka na pełnym ekranie z jednym adresem
-- **ekran dotykowy**: na ekranie z dotykiem (np. ekrany LeMaker) strony WWW reagują na stuknięcia jak na telefonie, więc można zbudować własny interfejs w HTML (przyciski, menu, kiosk informacyjny); w trybie playlisty dotyk nic nie robi
+- **Strona WWW**: przeglądarka na pełnym ekranie z jednym adresem: dowolna strona w Twojej sieci albo **własna strona wgrana jako ZIP** w panelu (działa bez internetu)
+- **ekran dotykowy**: na ekranie z dotykiem (np. ekrany LeMaker) strony WWW reagują na stuknięcia jak na telefonie, więc można zbudować własny interfejs w HTML (przyciski, menu, kiosk informacyjny); w trybie playlisty dotyk nic nie robi; przykładowy interfejs dotykowy jest w zestawie, zobacz **[Własna strona WWW i interfejs dotykowy](docs/strony-www.pl.md)**
 - **Panel WWW**: logowanie, wgrywanie, podgląd, kolejność i usuwanie plików, wybór, co wyświetlać, ponowne uruchomienie ekranu, zmiana hasła
 - bez pulpitu: mpv i przeglądarka rysują prosto na ekranie (DRM/KMS), urządzenie nie potrzebuje X
 - gdy nie ma czego wyświetlać, na ekranie jest adres panelu i adres IP
@@ -36,13 +36,13 @@ Pakiet jest `all` (sam Python), więc ten sam `.deb` działa na armhf, arm64 i a
 Gotowy pakiet jest w [`dist/`](dist/):
 
 ```bash
-wget https://git.cyryllo.pl/cyryl/Ekranis-solo/raw/branch/main/dist/ekranis-solo_0.1.2_all.deb
+wget https://github.com/cyryllo/Ekranis-solo/raw/main/dist/ekranis-solo_0.1.3_all.deb
 
 # Debian 13 / Armbian z Debianem: strony WWW przez cog (WPE WebKit)
-sudo apt install ./ekranis-solo_0.1.2_all.deb cog
+sudo apt install ./ekranis-solo_0.1.3_all.deb cog
 
 # Ubuntu 26.04 na armhf nie ma cog: strony WWW przez Chromium w cage
-sudo apt install ./ekranis-solo_0.1.2_all.deb cage chromium
+sudo apt install ./ekranis-solo_0.1.3_all.deb cage chromium
 ```
 
 Przeglądarka jest wybierana przy pierwszej instalacji (najpierw cog, potem cage + Chromium) i zapisywana w `/etc/ekranis-solo/odtwarzacz.json`. Usługi startują od razu; pulpit (menedżer logowania) działający na ekranie zostaje zatrzymany, bo kiosk przejmuje ekran.
@@ -96,6 +96,7 @@ Banana Pi Pro (Allwinner A20, 2 rdzenie, 1 GB RAM, ekran LeMaker 7" 1024x600), A
 | film 1280x720, 30 kl/s | około 6% zgubionych klatek, 97 do 99% procesora |
 | strona WWW, strona pokazowa, cog 0.18 (WPE WebKit 2.48) | 55 do 61 klatek na sekundę, około 18% procesora, zajęte około 200 MB RAM |
 | dotyk na stronie WWW (ekran LeMaker 7") | stuknięcia działają jak kliknięcia |
+| własna strona wgrana jako ZIP, przykładowy interfejs dotykowy | działa: kafelki, ekrany szczegółów, przycisk wstecz, zmiana języka |
 | instalacja z pakietu i aktualizacja | działa, pliki i ustawienia zostają |
 
 Co korzysta z karty graficznej (Mali-400, Mesa `lima`): mpv rysuje na niej obraz, skaluje go i obraca; cog rysuje strony przez OpenGL ES 2.0. **Dekodowanie** filmów robi procesor: A20 ma sprzętowy dekoder (Cedrus), ale mpv i ffmpeg w Debianie go nie obsługują (`v4l2-request`). Dlatego przygotuj filmy w rozdzielczości ekranu. Na płytkach ze starszą grafiką (OpenGL ES 2.0, jak Mali-400) używaj cog. Animacje na własnych stronach: tylko `transform` i `opacity`, te robi karta graficzna.

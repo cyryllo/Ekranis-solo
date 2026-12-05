@@ -39,7 +39,7 @@ cat > "${P}/DEBIAN/control" <<- CONTROL
 	Suggests: cage, chromium
 	Section: video
 	Priority: optional
-	Homepage: https://git.cyryllo.pl/cyryl/Ekranis-solo
+	Homepage: https://github.com/cyryllo/Ekranis-solo
 	Description: kiosk for one screen: video and picture playlist or a web page
 	 Ekranis Solo shows a playlist of videos and pictures (mpv) or a web page
 	 (cog / WPE WebKit, or Chromium in cage) full screen, without a desktop.

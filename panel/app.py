@@ -13,7 +13,9 @@ Wiele ekranow naraz obsluguje pelny Ekranis.
 import json
 import os
 import pathlib
+import shutil
 import uuid
+import zipfile
 from datetime import datetime, timedelta
 
 from flask import (
@@ -39,9 +41,13 @@ RUN = pathlib.Path(os.environ.get("EKRANIS_SOLO_RUN", "/run/ekranis-solo"))
 MEDIA = DANE / "media"
 WGRYWANE = DANE / ".wgrywane"  # ten sam system plikow co MEDIA, wiec os.replace jest atomowe
 USTAWIENIA = DANE / "ustawienia.json"
+STRONA = DANE / "strona"  # wlasna strona WWW z pliku ZIP, pod adresem /strona/
+STRONA_URL = "http://127.0.0.1/strona/index.html"
+MAX_STRONA_PLIKOW = 5000
+MAX_STRONA_ROZMIAR = 1024 ** 3  # 1 GiB po rozpakowaniu
 STAN = RUN / "stan.json"
 ODSWIEZ = RUN / "odswiez"
-ZRODLO = os.environ.get("EKRANIS_SOLO_ZRODLO", "https://github.com/cyryllo/banana-a20/tree/master/ekranis-solo")
+ZRODLO = os.environ.get("EKRANIS_SOLO_ZRODLO", "https://github.com/cyryllo/Ekranis-solo")
 
 OBRAZY = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
 FILMY = {".mp4", ".mkv", ".mov", ".avi", ".webm", ".m4v"}
@@ -255,6 +261,8 @@ def index():
         razem=ludzki_rozmiar(razem),
         wolne=ludzki_rozmiar(wolne.f_bavail * wolne.f_frsize),
         stan=czytaj_stan(),
+        strona=info_strony(),
+        strona_url=STRONA_URL,
         csrf_token=auth.token_csrf(),
     )
 
@@ -365,6 +373,114 @@ def odswiez():
     except OSError:
         flash(t("brak_odtwarzacza"), "error")
     return redirect(url_for("index"))
+
+
+# --- wlasna strona WWW (ZIP) -----------------------------------------------------
+
+def info_strony():
+    if not (STRONA / "index.html").is_file():
+        return None
+    pliki = [p for p in STRONA.rglob("*") if p.is_file()]
+    return {"pliki": len(pliki), "rozmiar": ludzki_rozmiar(sum(p.stat().st_size for p in pliki))}
+
+
+def rozpakuj_strone(plik_zip, cel):
+    """Rozpakowuje ZIP do katalogu cel; zwraca klucz bledu albo None.
+
+    DLACZEGO tak ostroznie: ZIP moze zawierac sciezki typu ../../etc albo
+    dowiazania (wyjscie poza katalog strony) i "bomby" (male archiwum, ogromna
+    zawartosc), wiec sprawdzamy kazda pozycje przed zapisem.
+    """
+    try:
+        archiwum = zipfile.ZipFile(plik_zip)
+    except zipfile.BadZipFile:
+        return "zly_zip"
+    with archiwum:
+        pozycje = [i for i in archiwum.infolist() if not i.is_dir()]
+        if not pozycje or len(pozycje) > MAX_STRONA_PLIKOW:
+            return "zly_zip"
+        if sum(i.file_size for i in pozycje) > MAX_STRONA_ROZMIAR:
+            return "zip_za_duzy"
+        # CO: jesli wszystko lezy w jednym katalogu (typowy ZIP "mojastrona/..."),
+        # jego zawartosc trafia od razu do /strona/.
+        nazwy = [i.filename for i in pozycje]
+        pierwsze = {n.split("/", 1)[0] for n in nazwy}
+        przedrostek = ""
+        if len(pierwsze) == 1 and all("/" in n for n in nazwy):
+            przedrostek = next(iter(pierwsze)) + "/"
+        if (przedrostek + "index.html") not in nazwy:
+            return "brak_index"
+        baza = cel.resolve()
+        for i in pozycje:
+            wzgledna = i.filename[len(przedrostek):]
+            sciezka = (cel / wzgledna).resolve()
+            dowiazanie = (i.external_attr >> 16) & 0o170000 == 0o120000
+            if dowiazanie or not str(sciezka).startswith(str(baza) + os.sep):
+                return "zly_zip"
+            sciezka.parent.mkdir(parents=True, exist_ok=True)
+            with archiwum.open(i) as zrodlo, open(sciezka, "wb") as wyjscie:
+                shutil.copyfileobj(zrodlo, wyjscie)
+    return None
+
+
+@app.route("/strona-zip", methods=["POST"])
+@auth.wymaga_logowania()
+def strona_zip():
+    sprawdz_csrf()
+    plik = request.files.get("zip")
+    if not plik or not plik.filename.lower().endswith(".zip"):
+        flash(t("zly_zip"), "error")
+        return redirect(url_for("index") + "#strona")
+    tmp_zip = WGRYWANE / f"{uuid.uuid4().hex}.zip"
+    tmp_dir = WGRYWANE / f"strona-{uuid.uuid4().hex}"
+    try:
+        plik.save(tmp_zip)
+        tmp_dir.mkdir()
+        blad = rozpakuj_strone(tmp_zip, tmp_dir)
+        if blad:
+            flash(t(blad), "error")
+            return redirect(url_for("index") + "#strona")
+        # CO: podmiana calej strony naraz (stara usuwana dopiero po podmianie).
+        stara = WGRYWANE / f"stara-{uuid.uuid4().hex}"
+        if STRONA.exists():
+            os.replace(STRONA, stara)
+        os.replace(tmp_dir, STRONA)
+        shutil.rmtree(stara, ignore_errors=True)
+        flash(t("strona_wgrana"), "success")
+    finally:
+        tmp_zip.unlink(missing_ok=True)
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+    return redirect(url_for("index") + "#strona")
+
+
+@app.route("/strona-pokaz", methods=["POST"])
+@auth.wymaga_logowania()
+def strona_pokaz():
+    sprawdz_csrf()
+    if not info_strony():
+        flash(t("brak_strony"), "error")
+    else:
+        ust = czytaj_ustawienia()
+        ust.update(tryb="www", url=STRONA_URL)
+        zapisz_ustawienia(ust)
+        # DLACZEGO odswiezenie: przy tym samym adresie przegladarka nie wczytalaby
+        # nowo wgranej wersji strony.
+        try:
+            ODSWIEZ.touch()
+        except OSError:
+            pass
+        flash(t("zapisano"), "success")
+    return redirect(url_for("index"))
+
+
+@app.route("/strona/")
+@app.route("/strona/<path:sciezka>")
+def strona(sciezka="index.html"):
+    # DLACZEGO bez logowania: strone otwiera przegladarka kiosku na samym
+    # urzadzeniu, ktora nie ma sesji panelu. Sa tu tylko pliki wgrane jako strona.
+    if not STRONA.is_dir():
+        abort(404)
+    return send_from_directory(STRONA, sciezka)
 
 
 @app.route("/media/<nazwa>")

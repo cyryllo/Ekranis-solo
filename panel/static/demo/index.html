@@ -55,6 +55,11 @@ li::before { content: ""; display: inline-block; width: 2.2vmin; height: 2.2vmin
 .ekrany i:nth-child(2) { animation-delay: .4s; } .ekrany i:nth-child(3) { animation-delay: .8s; }
 .ekrany i:nth-child(4) { animation-delay: 1.2s; border-color: var(--akcent); }
 @keyframes mrug { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6vmin); } }
+.palec { position: relative; width: 16vmin; height: 16vmin; margin-bottom: 2vmin; }
+.palec .kolo { position: absolute; inset: 0; border: .8vmin solid var(--akcent); border-radius: 50%;
+  animation: stuk 2s ease-out infinite; will-change: transform, opacity; }
+.palec .kropka { position: absolute; inset: 5.5vmin; background: var(--akcent); border-radius: 50%; }
+@keyframes stuk { 0% { transform: scale(.4); opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
 .zegar { font-size: 18vmin; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* DLACZEGO animacja CSS, a nie przejscie restartowane ze skryptu: restart wymusza
@@ -87,6 +92,13 @@ li::before { content: ""; display: inline-block; width: 2.2vmin; height: 2.2vmin
   <h2>Panel na samym urządzeniu</h2>
   <p>Wgraj pliki, ułóż kolejność, wybierz czas zdjęcia i obrót.<br>Ekran zmienia się po kilku sekundach.</p>
   <p class="maly">http://&lt;nazwa-urządzenia&gt;.local</p>
+</section>
+
+<section class="plansza">
+  <div class="palec"><i class="kolo"></i><i class="kropka"></i></div>
+  <h2>Ekran <span class="akcent">dotykowy</span>?</h2>
+  <p>Zbuduj własny interfejs w HTML: stuknięcia działają jak kliknięcia.<br>Wgraj stronę jako ZIP w panelu, przykład jest w zestawie.</p>
+  <p class="maly">Touchscreen? Build your own interface in HTML.</p>
 </section>
 
 <section class="plansza">

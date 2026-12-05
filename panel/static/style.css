@@ -225,3 +225,5 @@ footer.foot a { color: var(--muted); }
     border: 2px solid #E07A2E; border-radius: 6px; padding: 0.2rem 0.45rem; }
 .login-logo { display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin-bottom: 1.25rem; }
 .login-logo .brand-logo { height: 44px; }
+
+code { background: var(--bg); padding: 0.1rem 0.3rem; border-radius: 4px; font-size: 0.85em; }

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Kiosk</title>
+<link rel="stylesheet" href="styl.css">
+</head>
+<body>
+<!--
+  Przykladowy interfejs dotykowy dla Ekranis Solo.
+  CO: ekran startowy z kafelkami, ekrany szczegolow, przycisk "wstecz", zegar,
+      powrot do ekranu startowego po minucie bez dotyku, dwa jezyki.
+  Tresc (napisy, godziny, kontakt) jest w dane.json: zmieniasz ja bez ruszania kodu.
+  Szablon: skopiuj katalog, zmien dane.json i styl.css, spakuj do ZIP
+  (index.html na wierzchu) i wgraj w panelu: "Twoja strona WWW".
+-->
+<header class="gora">
+  <div class="nazwa" id="nazwa"></div>
+  <div class="zegar" id="zegar">--:--</div>
+  <div class="jezyki"><button data-jezyk="pl">PL</button><button data-jezyk="en">EN</button></div>
+</header>
+
+<main>
+  <section class="ekran widoczny" id="start">
+    <h1 id="powitanie"></h1>
+    <div class="kafelki" id="kafelki"></div>
+  </section>
+  <section class="ekran" id="szczegoly">
+    <button class="wstecz" id="wstecz"></button>
+    <h2 id="tytul"></h2>
+    <div class="tresc" id="tresc"></div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
