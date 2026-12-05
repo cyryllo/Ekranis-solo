@@ -17,6 +17,7 @@ WorkingDirectory=/opt/ekranis-solo/panel
 # tymczasowego, a /tmp w Armbianie jest w pamieci RAM (za maly na filmy).
 Environment=PYTHONUNBUFFERED=1 TMPDIR=/var/lib/ekranis-solo/.wgrywane
 ExecStart=/usr/bin/python3 -m waitress --listen=*:80 --threads=4 --max-request-body-size=2147483648 app:app
+SyslogIdentifier=ekranis-solo-panel
 Restart=always
 RestartSec=3
 

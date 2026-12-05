@@ -59,11 +59,14 @@ if [[ "${WWW}" == "auto" ]]; then
 		echo "UWAGA: brak cog i Chromium w repozytoriach, tryb strony WWW bedzie niedostepny" >&2
 	fi
 fi
-PAKIETY=(mpv python3 python3-flask python3-waitress avahi-daemon libnss-mdns)
+# DLACZEGO libgles2, libegl1, libgl1-mesa-dri: OpenGL ES i sterowniki karty graficznej
+# dla przegladarki (WPE WebKit bez libGLESv2.so.2 przerywa start: "Could not create
+# WPE EGL display") i dla mpv; Armbian minimal ich nie ma, a cog ich nie wymaga wprost.
+PAKIETY=(mpv python3 python3-flask python3-waitress libgles2 libegl1 libgl1-mesa-dri avahi-daemon libnss-mdns)
 case "${WWW}" in
 	cog)
 		PAKIETY+=(cog)
-		POLECENIE='["cog", "--platform=drm", "{url}"]'
+		POLECENIE='["cog", "--platform=drm", "--platform-params=renderer=gles", "{url}"]'
 		;;
 	chromium)
 		PAKIETY+=(cage)

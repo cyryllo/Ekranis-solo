@@ -21,6 +21,7 @@ Ekranis Solo to mały brat **Ekranisa**, systemu, który zarządza wieloma ekran
 
 - **Playlista**: filmy (MP4, MKV, MOV, WEBM) i zdjęcia (JPG, PNG, GIF, WEBP) w pętli, kolejność ustawiana w panelu, czas zdjęcia, obrót (0/90/180/270), dźwięk włączony albo wyłączony
 - **Strona WWW**: przeglądarka na pełnym ekranie z jednym adresem
+- **ekran dotykowy**: na ekranie z dotykiem (np. ekrany LeMaker) strony WWW reagują na stuknięcia jak na telefonie, więc można zbudować własny interfejs w HTML (przyciski, menu, kiosk informacyjny); w trybie playlisty dotyk nic nie robi
 - **Panel WWW**: logowanie, wgrywanie, podgląd, kolejność i usuwanie plików, wybór, co wyświetlać, ponowne uruchomienie ekranu, zmiana hasła
 - bez pulpitu: mpv i przeglądarka rysują prosto na ekranie (DRM/KMS), urządzenie nie potrzebuje X
 - gdy nie ma czego wyświetlać, na ekranie jest adres panelu i adres IP
@@ -32,12 +33,16 @@ Języki panelu: angielski i polski, wybierane według języka przeglądarki (u g
 
 Pakiet jest `all` (sam Python), więc ten sam `.deb` działa na armhf, arm64 i amd64.
 
+Gotowy pakiet jest w [`dist/`](dist/):
+
 ```bash
+wget https://git.cyryllo.pl/cyryl/Ekranis-solo/raw/branch/main/dist/ekranis-solo_0.1.2_all.deb
+
 # Debian 13 / Armbian z Debianem: strony WWW przez cog (WPE WebKit)
-sudo apt install ./ekranis-solo_0.1.1_all.deb cog
+sudo apt install ./ekranis-solo_0.1.2_all.deb cog
 
 # Ubuntu 26.04 na armhf nie ma cog: strony WWW przez Chromium w cage
-sudo apt install ./ekranis-solo_0.1.1_all.deb cage chromium
+sudo apt install ./ekranis-solo_0.1.2_all.deb cage chromium
 ```
 
 Przeglądarka jest wybierana przy pierwszej instalacji (najpierw cog, potem cage + Chromium) i zapisywana w `/etc/ekranis-solo/odtwarzacz.json`. Usługi startują od razu; pulpit (menedżer logowania) działający na ekranie zostaje zatrzymany, bo kiosk przejmuje ekran.
@@ -69,26 +74,31 @@ Bez pakietu, z tego katalogu: `sudo ./instaluj.sh --start` (`--www cog`, `--www 
 
 Obie usługi działają jako użytkownik systemowy `ekranis`. Usługa odtwarzacza otwiera własną sesję logowania na tty1 (`PAMName=login`), więc mpv, cog i cage mogą używać ekranu bez roota. Panel zapisuje `ustawienia.json`; odtwarzacz czyta go co 2 sekundy i zmienia obraz przez gniazdo IPC mpv, bez restartu. Przeglądarka dostaje pusty motyw kursora, więc strzałka myszy nie wisi na środku ekranu.
 
+**Gdy coś się wysypie:** usługa odtwarzacza uruchamia się sama ponownie (`Restart=always`), odtwarzacz startuje od nowa mpv albo przeglądarkę, gdy się zamkną, a gdy strona WWW pada w kółko (4 razy w minutę), ekran zamiast zamrożonego obrazu pokazuje adres panelu i po minucie próbuje ponownie; panel pokazuje problem. Dziennik: `journalctl -t ekranis-solo` (odtwarzacz, mpv, przeglądarka) i `journalctl -t ekranis-solo-panel`.
+
 Ustawienia w `/etc/ekranis-solo/odtwarzacz.json` (po zmianie: `sudo systemctl restart ekranis-solo-odtwarzacz`):
 
 | Klucz | Domyślnie | Przykład |
 |---|---|---|
 | `mpv_opcje` | `--vo=gpu --gpu-context=drm --hwdec=auto-safe` | `--drm-connector=HDMI-A-1` dla stałego wyjścia |
-| `www_polecenie` | `cog --platform=drm {url}` | polecenie przeglądarki, `{url}` zamienia się na adres |
+| `www_polecenie` | `cog --platform=drm --platform-params=renderer=gles {url}` | polecenie przeglądarki, `{url}` zamienia się na adres |
+
+`renderer=gles` jest ważne: z domyślnym rendererem cog na A20 zostawał na ekranie obraz konsoli zamiast strony.
 
 ## Sprawdzone
 
-Banana Pi Pro (Allwinner A20, 1 GB RAM, ekran LeMaker 7" 1024x600):
+Banana Pi Pro (Allwinner A20, 2 rdzenie, 1 GB RAM, ekran LeMaker 7" 1024x600), Armbian 26.11.3 minimal (Debian 13), obciążenie procesora całego systemu:
 
 | Co | Wynik |
 |---|---|
-| zdjęcia | około 1% procesora |
-| film 1024x576, 30 kl/s (H.264) | płynnie, 0 zgubionych klatek, około 120% procesora (2 rdzenie) |
-| film 1280x720, 30 kl/s | 1 do 10% zgubionych klatek, około 185% procesora (dekodowanie programowe) |
-| strona WWW, cage + Chromium 149 (Ubuntu) | działa, zajęte około 250 MB RAM, ale rysuje procesor |
-| instalacja z pakietu, aktualizacja instalacji ze skryptu | działa, pliki i ustawienia zostają |
+| zdjęcia | 1 do 2% procesora |
+| film 1024x576, 30 kl/s (H.264) | płynnie, 0 zgubionych klatek, około 66% procesora |
+| film 1280x720, 30 kl/s | około 6% zgubionych klatek, 97 do 99% procesora |
+| strona WWW, strona pokazowa, cog 0.18 (WPE WebKit 2.48) | 55 do 61 klatek na sekundę, około 18% procesora, zajęte około 200 MB RAM |
+| dotyk na stronie WWW (ekran LeMaker 7") | stuknięcia działają jak kliknięcia |
+| instalacja z pakietu i aktualizacja | działa, pliki i ustawienia zostają |
 
-Na słabszych płytkach przygotuj filmy w rozdzielczości ekranu. Chromium wymaga OpenGL ES 3.0, a Mali-400 w A20 ma tylko ES 2.0, więc tam Chromium rysuje wszystko procesorem. cog (WPE WebKit) działa z ES 2.0. Animacje na własnych stronach: tylko `transform` i `opacity`, są tanie dla przeglądarki.
+Co korzysta z karty graficznej (Mali-400, Mesa `lima`): mpv rysuje na niej obraz, skaluje go i obraca; cog rysuje strony przez OpenGL ES 2.0. **Dekodowanie** filmów robi procesor: A20 ma sprzętowy dekoder (Cedrus), ale mpv i ffmpeg w Debianie go nie obsługują (`v4l2-request`). Dlatego przygotuj filmy w rozdzielczości ekranu. Na płytkach ze starszą grafiką (OpenGL ES 2.0, jak Mali-400) używaj cog. Animacje na własnych stronach: tylko `transform` i `opacity`, te robi karta graficzna.
 
 ## Licencja
 

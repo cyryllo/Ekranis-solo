@@ -20,6 +20,9 @@ TTYPath=/dev/tty1
 StandardInput=tty
 StandardOutput=journal
 StandardError=journal
+# DLACZEGO stala nazwa w dzienniku: przez PAMName usluga trafia do wlasnej sesji
+# logowania i "journalctl -u" nie pokazuje jej komunikatow; "journalctl -t ekranis-solo" tak.
+SyslogIdentifier=ekranis-solo
 UtmpIdentifier=tty1
 UtmpMode=user
 Environment=HOME=/var/lib/ekranis-solo PYTHONUNBUFFERED=1

@@ -34,7 +34,7 @@ cat > "${P}/DEBIAN/control" <<- CONTROL
 	Architecture: all
 	Maintainer: ${IMIE} <${EMAIL}>
 	Installed-Size: ${ROZMIAR}
-	Depends: python3 (>= 3.11), python3-flask, python3-waitress, mpv, avahi-daemon, libnss-mdns, adduser, passwd
+	Depends: python3 (>= 3.11), python3-flask, python3-waitress, mpv, libgles2, libegl1, libgl1-mesa-dri, avahi-daemon, libnss-mdns, adduser, passwd
 	Recommends: cog
 	Suggests: cage, chromium
 	Section: video

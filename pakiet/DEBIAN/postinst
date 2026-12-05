@@ -18,10 +18,12 @@ if [ "$1" = "configure" ]; then
 	# CO: ustawienia plytki tylko przy pierwszej instalacji (reczne zmiany zostaja).
 	# DLACZEGO cog najpierw: WPE WebKit dziala z OpenGL ES 2.0 (slabe karty
 	# graficzne, np. Mali-400 w A20); Chromium wymaga ES 3.0 i kompozytora cage.
+	# DLACZEGO renderer=gles: domyslny renderer cog (modeset) na A20 nie przejmowal
+	# ekranu (zostawal obraz konsoli); gles rysuje przez OpenGL ES (sprawdzone 2026-12-05).
 	install -d /etc/ekranis-solo
 	if [ ! -f /etc/ekranis-solo/odtwarzacz.json ]; then
 		if command -v cog > /dev/null; then
-			WWW='["cog", "--platform=drm", "{url}"]'
+			WWW='["cog", "--platform=drm", "--platform-params=renderer=gles", "{url}"]'
 		elif command -v cage > /dev/null && command -v chromium > /dev/null; then
 			WWW='["cage", "--", "chromium", "--kiosk", "--noerrdialogs", "--disable-infobars", "--no-first-run", "--disable-session-crashed-bubble", "--ozone-platform=wayland", "--user-data-dir=/var/lib/ekranis-solo/chromium", "{url}"]'
 		else

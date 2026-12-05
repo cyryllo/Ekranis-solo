@@ -12,12 +12,14 @@ pomysl z cog z docs/todo.md), licencja AGPL-3.0-only.
 Tylko biblioteka standardowa Pythona.
 """
 
+import collections
 import json
 import os
 import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 
 DANE = os.environ.get("EKRANIS_SOLO_DANE", "/var/lib/ekranis-solo")
@@ -72,7 +74,7 @@ MPV_OPCJE = [
 # A20, v3d na RPi), dekodowanie sprzetowe tam, gdzie mpv uzna je za pewne.
 DOMYSLNY_KONFIG = {
     "mpv_opcje": ["--vo=gpu", "--gpu-context=drm", "--hwdec=auto-safe"],
-    "www_polecenie": ["cog", "--platform=drm", "{url}"],
+    "www_polecenie": ["cog", "--platform=drm", "--platform-params=renderer=gles", "{url}"],
 }
 
 
@@ -205,6 +207,9 @@ class Odtwarzacz:
         self.ipc = MpvIPC(GNIAZDO)
         self.sygnatura = None
         self.blad = ""
+        # CO: chwile startow i upadkow przegladarki z ostatniej minuty.
+        self.upadki = collections.deque()
+        self.wstrzymane_do = 0.0
 
     # --- procesy -----------------------------------------------------------
 
@@ -243,7 +248,7 @@ class Odtwarzacz:
             if self.mpv.poll() is not None:
                 break
             time.sleep(0.1)
-        self.blad = "mpv nie wystartowal (szczegoly: journalctl -u ekranis-solo-odtwarzacz)"
+        self.blad = "mpv nie wystartowal (szczegoly: journalctl -t ekranis-solo)"
         log(self.blad)
         return False
 
@@ -262,12 +267,35 @@ class Odtwarzacz:
                 srodowisko.update(pusty_kursor())
             except OSError as exc:
                 log("bez ukrycia kursora:", exc)
-            self.www = subprocess.Popen(polecenie, stdin=subprocess.DEVNULL, env=srodowisko)
+            # DLACZEGO wyjscie przez potok: cog pisze "renderer process crashed",
+            # gdy pada proces rysujacy strone, a sam dziala dalej i w kolko ja
+            # wczytuje; tylko z jego komunikatow da sie to zauwazyc.
+            self.www = subprocess.Popen(polecenie, stdin=subprocess.DEVNULL, env=srodowisko,
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+            threading.Thread(target=self._czytaj_przegladarke, args=(self.www,), daemon=True).start()
             self.www_url = url
+            self.upadki.append(time.time())  # kazdy start tez sie liczy (przegladarka, ktora sama pada)
         except OSError as exc:
             self.www = None
             self.blad = f"nie da sie uruchomic przegladarki: {exc}"
             log(self.blad)
+
+    def _czytaj_przegladarke(self, proc):
+        # CO: przekazuje komunikaty przegladarki do dziennika i liczy upadki strony.
+        for linia in proc.stdout:
+            linia = linia.rstrip()
+            if "a11y bus" in linia:
+                continue  # bez znaczenia, WebKit pisze to przy kazdym starcie
+            log("www:", linia)
+            if "renderer process crashed" in linia or "web process crashed" in linia.lower():
+                self.upadki.append(time.time())
+
+    def przegladarka_sie_wysypuje(self):
+        """True, gdy w ostatniej minucie bylo co najmniej 4 starty albo upadki strony."""
+        granica = time.time() - 60
+        while self.upadki and self.upadki[0] < granica:
+            self.upadki.popleft()
+        return len(self.upadki) >= 4
 
     # --- tryby -------------------------------------------------------------
 
@@ -333,6 +361,31 @@ class Odtwarzacz:
                 self.sygnatura = None
                 self.napis_powitalny("Tryb strony WWW: ustaw adres strony w panelu.")
             return
+        if time.time() < self.wstrzymane_do:
+            self.napis_powitalny("Strona WWW nie dziala, ponowna proba za chwile.")
+            return
+        if self.przegladarka_sie_wysypuje():
+            # CO: przegladarka albo strona pada w kolko: zamiast starego obrazu na
+            # ekranie napis z adresem panelu, nowa proba po minucie.
+            # DLACZEGO: cog sam w nieskonczonosc wczytuje strone od nowa, a ekran
+            # pokazuje wtedy to, co bylo na nim wczesniej.
+            self.blad = "przegladarka albo strona WWW sie wysypuje (szczegoly: journalctl -t ekranis-solo)"
+            log(self.blad)
+            self._zatrzymaj(self.www)
+            self.www = None
+            self.www_url = None
+            self.upadki.clear()
+            self.wstrzymane_do = time.time() + 60
+            if self.uruchom_mpv():
+                try:
+                    self.ipc.call("stop")
+                except OSError:
+                    pass
+                self.sygnatura = None
+                self.napis_powitalny("Strona WWW nie dziala, ponowna proba za chwile.")
+            return
+        if self.www and self.www.poll() is None and self.www_url == url and self.blad.startswith("przegladarka"):
+            self.blad = ""
         self.uruchom_www(url)
 
     # --- glowna petla ------------------------------------------------------
